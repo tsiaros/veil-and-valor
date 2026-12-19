@@ -1,4 +1,4 @@
-const CACHE = 'veil-and-valor-51481d6573c1';
+const CACHE = 'veil-and-valor-47369ce1861c';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) =>
@@ -10,7 +10,11 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     fetch(e.request)
       .then((res) => {
-        if (res.ok) caches.open(CACHE).then((c) => c.put(e.request, res.clone()));
+        // Copy now: by the time the cache opens, the page may already be reading the body.
+        if (res.ok) {
+          const copy = res.clone();
+          e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy)));
+        }
         return res;
       })
       .catch(() => caches.match(e.request).then((hit) => hit ?? caches.match('./index.html'))),
